@@ -1,0 +1,153 @@
+{
+  "Version": 1,
+  "WorkspaceRootPath": "D:\\Projects\\\u8FD0\u63A7\u5B66\u4E60\\Demo\\MotionControlDemo\\",
+  "Documents": [
+    {
+      "AbsoluteMoniker": "D:0:0:{E8D10CD8-6662-4D15-B359-1B9719826E89}|MotionControlDemo\\MotionControlDemo.csproj|d:\\projects\\\u8FD0\u63A7\u5B66\u4E60\\demo\\motioncontroldemo\\motioncontroldemo\\runtime\\motionservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{E8D10CD8-6662-4D15-B359-1B9719826E89}|MotionControlDemo\\MotionControlDemo.csproj|solutionrelative:motioncontroldemo\\runtime\\motionservice.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{E8D10CD8-6662-4D15-B359-1B9719826E89}|MotionControlDemo\\MotionControlDemo.csproj|d:\\projects\\\u8FD0\u63A7\u5B66\u4E60\\demo\\motioncontroldemo\\motioncontroldemo\\simulator\\motiongroup.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{E8D10CD8-6662-4D15-B359-1B9719826E89}|MotionControlDemo\\MotionControlDemo.csproj|solutionrelative:motioncontroldemo\\simulator\\motiongroup.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{E8D10CD8-6662-4D15-B359-1B9719826E89}|MotionControlDemo\\MotionControlDemo.csproj|d:\\projects\\\u8FD0\u63A7\u5B66\u4E60\\demo\\motioncontroldemo\\motioncontroldemo\\simulator\\simulatedcard.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{E8D10CD8-6662-4D15-B359-1B9719826E89}|MotionControlDemo\\MotionControlDemo.csproj|solutionrelative:motioncontroldemo\\simulator\\simulatedcard.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{E8D10CD8-6662-4D15-B359-1B9719826E89}|MotionControlDemo\\MotionControlDemo.csproj|d:\\projects\\\u8FD0\u63A7\u5B66\u4E60\\demo\\motioncontroldemo\\motioncontroldemo\\simulator\\tprofile.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{E8D10CD8-6662-4D15-B359-1B9719826E89}|MotionControlDemo\\MotionControlDemo.csproj|solutionrelative:motioncontroldemo\\simulator\\tprofile.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{E8D10CD8-6662-4D15-B359-1B9719826E89}|MotionControlDemo\\MotionControlDemo.csproj|d:\\projects\\\u8FD0\u63A7\u5B66\u4E60\\demo\\motioncontroldemo\\motioncontroldemo\\runtime\\selftest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{E8D10CD8-6662-4D15-B359-1B9719826E89}|MotionControlDemo\\MotionControlDemo.csproj|solutionrelative:motioncontroldemo\\runtime\\selftest.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{E8D10CD8-6662-4D15-B359-1B9719826E89}|MotionControlDemo\\MotionControlDemo.csproj|d:\\projects\\\u8FD0\u63A7\u5B66\u4E60\\demo\\motioncontroldemo\\motioncontroldemo\\mainwindow.xaml||{F11ACC28-31D1-4C80-A34B-F4E09D3D753C}",
+      "RelativeMoniker": "D:0:0:{E8D10CD8-6662-4D15-B359-1B9719826E89}|MotionControlDemo\\MotionControlDemo.csproj|solutionrelative:motioncontroldemo\\mainwindow.xaml||{F11ACC28-31D1-4C80-A34B-F4E09D3D753C}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{E8D10CD8-6662-4D15-B359-1B9719826E89}|MotionControlDemo\\MotionControlDemo.csproj|d:\\projects\\\u8FD0\u63A7\u5B66\u4E60\\demo\\motioncontroldemo\\motioncontroldemo\\mainwindow.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "RelativeMoniker": "D:0:0:{E8D10CD8-6662-4D15-B359-1B9719826E89}|MotionControlDemo\\MotionControlDemo.csproj|solutionrelative:motioncontroldemo\\mainwindow.xaml.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    }
+  ],
+  "DocumentGroupContainers": [
+    {
+      "Orientation": 0,
+      "VerticalTabListWidth": 256,
+      "DocumentGroups": [
+        {
+          "DockedWidth": 200,
+          "SelectedChildIndex": 5,
+          "Children": [
+            {
+              "$type": "Bookmark",
+              "Name": "ST:131:0:{116d2292-e37d-41cd-a077-ebacac4c8cc4}"
+            },
+            {
+              "$type": "Bookmark",
+              "Name": "ST:129:0:{116d2292-e37d-41cd-a077-ebacac4c8cc4}"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "MotionGroup.cs",
+              "DocumentMoniker": "D:\\Projects\\\u8FD0\u63A7\u5B66\u4E60\\Demo\\MotionControlDemo\\MotionControlDemo\\Simulator\\MotionGroup.cs",
+              "RelativeDocumentMoniker": "MotionControlDemo\\Simulator\\MotionGroup.cs",
+              "ToolTip": "D:\\Projects\\\u8FD0\u63A7\u5B66\u4E60\\Demo\\MotionControlDemo\\MotionControlDemo\\Simulator\\MotionGroup.cs",
+              "RelativeToolTip": "MotionControlDemo\\Simulator\\MotionGroup.cs",
+              "ViewState": "AgIAAM8AAAAAAAAAAAAYwOUAAAAJAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-10T06:17:39.222Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%2"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "TProfile.cs",
+              "DocumentMoniker": "D:\\Projects\\\u8FD0\u63A7\u5B66\u4E60\\Demo\\MotionControlDemo\\MotionControlDemo\\Simulator\\TProfile.cs",
+              "RelativeDocumentMoniker": "MotionControlDemo\\Simulator\\TProfile.cs",
+              "ToolTip": "D:\\Projects\\\u8FD0\u63A7\u5B66\u4E60\\Demo\\MotionControlDemo\\MotionControlDemo\\Simulator\\TProfile.cs",
+              "RelativeToolTip": "MotionControlDemo\\Simulator\\TProfile.cs",
+              "ViewState": "AgIAACkAAAAAAAAAAADwvwAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-10T06:15:25.591Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%2"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "SimulatedCard.cs",
+              "DocumentMoniker": "D:\\Projects\\\u8FD0\u63A7\u5B66\u4E60\\Demo\\MotionControlDemo\\MotionControlDemo\\Simulator\\SimulatedCard.cs",
+              "RelativeDocumentMoniker": "MotionControlDemo\\Simulator\\SimulatedCard.cs",
+              "ToolTip": "D:\\Projects\\\u8FD0\u63A7\u5B66\u4E60\\Demo\\MotionControlDemo\\MotionControlDemo\\Simulator\\SimulatedCard.cs",
+              "RelativeToolTip": "MotionControlDemo\\Simulator\\SimulatedCard.cs",
+              "ViewState": "AgIAALEAAAAAAAAAAAAmwFkAAAALAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-10T06:13:57.251Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%2"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "MotionService.cs",
+              "DocumentMoniker": "D:\\Projects\\\u8FD0\u63A7\u5B66\u4E60\\Demo\\MotionControlDemo\\MotionControlDemo\\Runtime\\MotionService.cs",
+              "RelativeDocumentMoniker": "MotionControlDemo\\Runtime\\MotionService.cs",
+              "ToolTip": "D:\\Projects\\\u8FD0\u63A7\u5B66\u4E60\\Demo\\MotionControlDemo\\MotionControlDemo\\Runtime\\MotionService.cs",
+              "RelativeToolTip": "MotionControlDemo\\Runtime\\MotionService.cs",
+              "ViewState": "AgIAAFQAAAAAAAAAAAAYwGsAAAAiAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-10T06:12:50.577Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%2"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 4,
+              "Title": "SelfTest.cs",
+              "DocumentMoniker": "D:\\Projects\\\u8FD0\u63A7\u5B66\u4E60\\Demo\\MotionControlDemo\\MotionControlDemo\\Runtime\\SelfTest.cs",
+              "RelativeDocumentMoniker": "MotionControlDemo\\Runtime\\SelfTest.cs",
+              "ToolTip": "D:\\Projects\\\u8FD0\u63A7\u5B66\u4E60\\Demo\\MotionControlDemo\\MotionControlDemo\\Runtime\\SelfTest.cs",
+              "RelativeToolTip": "MotionControlDemo\\Runtime\\SelfTest.cs",
+              "ViewState": "AgIAAJwAAAAAAAAAAAAIwAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-10T06:12:45.863Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%2"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 5,
+              "Title": "MainWindow.xaml",
+              "DocumentMoniker": "D:\\Projects\\\u8FD0\u63A7\u5B66\u4E60\\Demo\\MotionControlDemo\\MotionControlDemo\\MainWindow.xaml",
+              "RelativeDocumentMoniker": "MotionControlDemo\\MainWindow.xaml",
+              "ToolTip": "D:\\Projects\\\u8FD0\u63A7\u5B66\u4E60\\Demo\\MotionControlDemo\\MotionControlDemo\\MainWindow.xaml",
+              "RelativeToolTip": "MotionControlDemo\\MainWindow.xaml",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.003549|",
+              "WhenOpened": "2026-12-10T03:59:23.784Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%2"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 6,
+              "Title": "MainWindow.xaml.cs",
+              "DocumentMoniker": "D:\\Projects\\\u8FD0\u63A7\u5B66\u4E60\\Demo\\MotionControlDemo\\MotionControlDemo\\MainWindow.xaml.cs",
+              "RelativeDocumentMoniker": "MotionControlDemo\\MainWindow.xaml.cs",
+              "ToolTip": "D:\\Projects\\\u8FD0\u63A7\u5B66\u4E60\\Demo\\MotionControlDemo\\MotionControlDemo\\MainWindow.xaml.cs",
+              "RelativeToolTip": "MotionControlDemo\\MainWindow.xaml.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2026-12-10T03:59:23.36Z",
+              "EditorCaption": "",
+              "OwnerCaption": "%2"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
