@@ -1,0 +1,56 @@
+# ===== 运控学习项目 · Git 忽略规则 =====
+# 只保留源码、文档、配图与配图脚本；以下均为工具/构建自动生成物。
+
+# ---- .NET 构建产物 ----
+[Bb]in/
+[Oo]bj/
+*.dll
+*.exe
+*.pdb
+*.xml
+!assets/**
+!docs/**
+*.deps.json
+*.runtimeconfig.json
+*.assets.cache
+*.nuget.g.props
+*.nuget.g.targets
+project.assets.json
+project.nuget.cache
+*.nupkg
+
+# ---- 视觉 / IDE 用户状态 ----
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.csproj.user
+*.rsuser
+
+# ---- 自检 / 运行日志 ----
+selftest.log
+*.log
+!docs/**/*.log
+
+# ---- Python 配图脚本的中间产物 ----
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+
+# ---- 操作系统垃圾文件 ----
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store
+._*
+
+# ---- 本地临时文件 ----
+*.tmp
+*.bak
+*~
