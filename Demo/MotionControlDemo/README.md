@@ -103,12 +103,29 @@ MotionControlDemo/
 │   └── SimulatedCard.cs       1 ms 引擎线程 + Arc2D 按弦高离散
 ├── Runtime/
 │   ├── MotionService.cs       工艺层：圆 → 线段流；连续/逐条两条路径（文档 §5 的两个坑）
-│   └── SelfTest.cs            无界面自检（5 组断言）
+│   └── SelfTest.cs            无界面自检（8 组断言，含三家适配器各跑一圈）
 ├── Controls/
 │   ├── XYPlot.cs              目标圆 + 指令/实际点 + 误差连线
 │   └── ScopeChart.cs          滚动跟随误差示波器
-├── ViewModels/MainViewModel.cs  20 ms 采样、圈数统计、状态汇总
-└── MainWindow.xaml            三栏：参数 / XY 图 / 示波器 + 轴状态
+├── Cards/                 厂商适配器（只做"业务语义 → 厂商 API"的翻译）
+│   ├── LeadshineDmcCard.cs    雷赛 DMC：加速度→加减速时间、使能走 IO、状态轮询
+│   ├── LeadshineDmcAxis.cs    雷赛单轴：安全检查 + 单位换算 + 缓存读
+│   ├── GoogolGtsCard.cs       固高 GTS：脉冲单位、必须 GT_Update、只报剩余缓冲
+│   ├── GoogolGtsAxis.cs       固高单轴：32 位状态字按位解 + 三处单位换算
+│   ├── ZmotionCard.cs         正运动 ZMC：以太网 + 发 BASIC、无坐标系概念
+│   ├── ZmotionAxis.cs         正运动单轴：一个乘法都没有（换算在控制器里）
+│   ├── GoogolCheck.cs         固高返回码 → 异常
+│   ├── ZmotionCheck.cs        正运动返回码 → 异常
+│   ├── LeadshineCheck.cs      雷赛返回码 → 异常
+│   ├── UnimplementedCard.cs   空壳基类，留给"第四家"：先跑通界面再逐项填
+│   └── MotionCardFactory.cs   全项目唯一 switch：枚举 → 具体卡
+├── Vendor/                厂商 API 影子层（无硬件也能跑真卡代码路径）
+│   ├── VendorApiLog.cs        厂商调用日志（界面右下角那块）
+│   ├── Leadshine/             ILeadshineApi（dmc_）+ LeadshineShadowApi
+│   ├── Googol/                IGoogolApi（GT_）+ GoogolShadowApi + GtsStatusBits
+│   └── Zmotion/               IZmotionApi（ZAux_）+ ZmotionShadowApi + ZmcStatusBits
+├── ViewModels/MainViewModel.cs  20 ms 采样、圈数统计、状态汇总、换卡
+└── MainWindow.xaml            三栏：参数 / XY 图 / 示波器 + 轴状态 + 厂商日志
 ```
 
 ### 最该读的三个方法
@@ -192,20 +209,29 @@ for (int i = n - 2; i >= 0; i--)
 ==== 3. 连续 vs 逐条（跑实机仿真）====
 圆周 251.33 mm，离散 100 段，段长 2.513 mm
 理论：连续 2.71 s，逐条 14.18 s（比 5.23×）
-[PASS] 连续模式接近理论值 — 实测 2.82 / 理论 2.71
-[PASS] 逐条模式明显更慢 — 逐条 16.22 s > 连续 2.82 s × 2
-[PASS] 逐条耗时接近理论值 — 实测 16.22 / 理论 14.18
+实测：连续 2.80 s，逐条 15.88 s（比 5.67×）
+[PASS] 连续模式接近理论值 — 实测 2.80 / 理论 2.71
+[PASS] 逐条模式明显更慢 — 逐条 15.88 s > 连续 2.80 s × 2
+[PASS] 逐条耗时接近理论值 — 实测 15.88 / 理论 14.18
 
 ==== 4. 跟随误差量级 ====
 [PASS] 跟随误差 ≈ v·τ — v=100.0 mm/s，e=0.470 mm，v·τ=0.500 mm
 
 ==== 5. 下溢证据：入队 vs 执行 ====
-缓冲瞬间填满 64 段用时 0.00 s，100 段全部下发 1.01 s，全部执行完 2.82 s
+缓冲瞬间填满 64 段用时 0.00 s，100 段全部下发 1.02 s，全部执行完 2.80 s
 执行中途稳态段：L=2.513 vmax=100 a=500 d=500 vIn=100.0 vOut=100.0 vp=100.0 → T=25 ms
 [PASS] 连续模式稳态段不减速 — 稳态段耗时 25 ms
+
+==== 6/7/8. 三家适配器（影子层）各跑同一圈 ====
+雷赛 DMC   2.81 s / 208 条调用   [PASS] ×5
+固高 GTS   2.81 s / 113 条调用   [PASS] ×6（含"点位运动必须有 GT_Update"）
+正运动 ZMC 2.82 s / 400 条调用   [PASS] ×6（含"ZAux 调用拼出了 BASIC 命令"）
+
+==== 全部通过 ====
 ```
 
-第 5 组是关键：**入队 1.01 s、执行 2.82 s**，说明 "缓冲先被填满，然后靠补充持续供料"，而不是边下发边等。
+第 5 组是关键：**入队 1.02 s、执行 2.80 s**，说明 "缓冲先被填满，然后靠补充持续供料"，而不是边下发边等。
+第 6\~8 组更关键：**三张卡的耗时几乎一样**（2.81 / 2.81 / 2.82 s），差异全在"怎么翻译成厂商 API"，不在"能不能跑"。
 
 
 
@@ -241,4 +267,55 @@ for (int i = n - 2; i >= 0; i--)
 
 4. 把 `MotionGroup` 换成 "一个组一个线程" 的模型，做双组并行，体会资源竞争。
 
-5. 把 `Abstractions` 层接真卡（雷赛 / 固高 / 正运动），只重写 `SimulatedCard` 那一层，其余不动 —— 这就是分层架构的价值验收。
+5. 挑一家写 `XxxRealApi`（DllImport），把工厂里的影子层换掉 —— 有卡就能上真机；这一步之外一行代码都不用改，这就是分层架构的价值验收。
+
+6. 加第四家（如 ACS / 板卡 + EtherCAT），继承 `UnimplementedCard` 先把界面跑通，再按 `厂商API对照表.md` 逐成员填。
+
+---
+
+## 8. 多厂商适配：没有硬件也能学真卡的 API
+
+顶部下拉框有四项：**仿真卡 / 雷赛 DMC / 固高 GTS / 正运动 ZMC**，后三家都接"影子层"，
+所以**不需要任何硬件**，切一下再点「② 连续画圆」，右下角的「厂商 API 调用」面板就会打出
+真机会发给 DLL 的序列。同一个圆、同一套业务代码，三家三种长相：
+
+```
+雷赛   dmc_line_unit(0,0,2,[0,1],[39.92,2.51],1) → 0
+固高   GT_LnXY(0,523253,32920,1310.72,6.554,0,0) → 0（终点 39.92,2.51 mm，100.0 mm/s，无需 Update）
+正运动 ZAux_Direct_MoveAbs(h,2,[0,1],[39.921,2.512]) → 0  ⟨BASE(0,1)：MOVEABS(39.921,2.512)⟩
+```
+
+三圈耗时分别是 **2.81 / 2.81 / 2.82 s**（理论 2.71 s），XY 图、跟随误差几乎一模一样 ——
+这正说明"业务代码只依赖 `IMotionCard`，换卡不换逻辑"。
+
+### 只有换卡才看得见的差异
+
+| 差异 | 雷赛 DMC | 固高 GTS | 正运动 ZMC |
+| --- | --- | --- | --- |
+| 脉冲当量在哪换算 | `dmc_set_equiv` 告诉卡 | **卡不认 mm**，适配器自己乘除 | `SetUnits` 告诉控制器 |
+| 加减速怎么给 | 时间 `tAcc`（秒），t = v/a | 加速度 脉冲/**ms²**，插补只有一个 synAcc | 加速度 unit/s²（就是 mm/s²） |
+| 会不会"忘了启动" | 不会，调用即动 | **会**：少了 `GT_Update` 电机不动也不报错 | 不会 |
+| 伺服使能 | 只能写 IO（`dmc_write_outbit`） | 独立 API `GT_AxisOn` | `AXIS_ENABLE` 参数 |
+| 状态怎么读 | done 布尔 + 位置 | **32 位状态字**按位解 | `IDLE` / `AXIS_ENABLE` / `AXISSTATUS` |
+| 速度与跟随误差 | 只能自己差分/相减 | 直接给（`GT_GetVel` / `GT_GetAxisError`） | 直接给（`VP_SPEED`） |
+| 有没有坐标系 | 有 crd（2 个） | 有 crd | **没有**，直接给轴号数组 |
+| 缓冲怎么查 | 连续插补缓冲，型号固定 | `GT_CrdSpace` 只报剩余 | `REMAIN` 只报剩余 |
+| 接口形态 | 纯函数 | 纯函数 | **发 BASIC 命令**（`ZAux_` 是语法糖） |
+
+### 层怎么排的
+
+- `Abstractions/` 只放接口，零厂商依赖（`AxisCapabilities` 让业务层能"按能力降级"）。
+- `Cards/` 是适配器，**唯一**允许出现厂商函数名的地方。
+- `Vendor/` 是厂商 API 的影子层：接口签名照手册抄，影子实现挂 `SimulatedCard` 当物理引擎，
+  每次调用都进 `VendorApiLog`。接真卡时只写一个 `XxxRealApi`（DllImport 全集中在那一个文件），
+  然后把工厂里的 `new XxxShadowApi()` 换成它 —— **适配器一行都不用改**。
+
+三家影子层各有一处"只有它才能演示"的东西：
+
+| 影子层 | 你能亲手验证的事 |
+| --- | --- |
+| `LeadshineShadowApi` | 日志里 `dmc_set_vector_profile_unit(…,0.2,0.2,0)` 的 0.2 就是 **100/500 换算出的加减速时间** |
+| `GoogolShadowApi` | 内部有一张"寄存器表"，**只有 `GT_Update` 才提交给物理引擎** —— 不调它，一切正常、车不动 |
+| `ZmotionShadowApi` | 每条调用后面用 `⟨…⟩` 打出它拼出的 **BASIC 字符串** |
+
+逐成员映射、各家典型调用序列、接下一家卡的 6 步清单见 **[厂商API对照表.md](厂商API对照表.md)**。

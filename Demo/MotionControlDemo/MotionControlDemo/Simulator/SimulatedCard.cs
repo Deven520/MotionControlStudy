@@ -36,6 +36,15 @@ public sealed class SimulatedCard : IMotionCard
     /// <summary>控制周期（ms）。改这个常量可以模拟高速卡（0.25 ms）和慢速卡（4 ms）。</summary>
     public double CommandPeriodMs => TickMs;
 
+    /// <summary>这张卡的身份：内置仿真。</summary>
+    public CardKind Kind => CardKind.Simulated;
+
+    /// <summary>仿真卡不是影子层（它本身就是被仿真的对象），所以恒为 false。</summary>
+    public bool IsShadow => false;
+
+    /// <summary>界面显示名。</summary>
+    public string DisplayName => "仿真卡（内置）· 1 ms 周期 · 一阶滞后伺服";
+
     /// <summary>实时引擎（1 ms 周期线程）是否在跑。相当于"卡已打开且周期任务已启动"。</summary>
     public bool IsEngineRunning => _running;
 
@@ -90,6 +99,12 @@ public sealed class SimulatedCard : IMotionCard
 
     /// <summary>清所有轴的报警标志。注意它只清标志，不会自动重新使能 —— 使能要单独调。</summary>
     public void ResetAlarms() => _group.ResetAlarms();
+
+    /// <summary>
+    /// 停掉"整组"。仿真卡里所有轴共享一个组，所以 StopAll 就等于组级急停。
+    /// 真机上这一步通常是"逐个轴调 dmc_stop"或"cg_stop 停坐标系"，语义一样。
+    /// </summary>
+    public void StopAll(bool emergency) => _group.Stop(emergency);
 
     // ---------------------------------------------------------------- 引擎
 

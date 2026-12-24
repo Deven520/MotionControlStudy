@@ -1,7 +1,8 @@
 using MotionControlDemo.Abstractions;
+using MotionControlDemo.Cards;
 using MotionControlDemo.Controls;
 using MotionControlDemo.Runtime;
-using MotionControlDemo.Simulator;
+using MotionControlDemo.Vendor;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Media;
@@ -22,17 +23,23 @@ public sealed class MainViewModel : ObservableObject
     // 基础设施
     // ================================================================
 
-    /// <summary>仿真卡实例。用具体类型而不是 IMotionCard，是为了读 SimulatedMs / StepCount 做诊断。</summary>
-    private readonly SimulatedCard _card;
+    /// <summary>
+    /// 当前使用的控制卡。类型是接口，所以"仿真卡 / 雷赛影子层 / 将来的真卡"可以随时换，
+    /// 换卡只需重新 <see cref="AttachCard"/>，业务代码一行不改 —— 这就是分层要验收的那件事。
+    /// </summary>
+    private IMotionCard _card;
 
     /// <summary>工艺层（上层）。ViewModel 只跟它打交道，不直接拼指令段 —— 这是分层的界线。</summary>
-    private readonly MotionService _service;
+    private MotionService _service;
 
     /// <summary>X 轴句柄。通过 IAxis 接口访问，所以换真实卡时这段代码不用改。</summary>
-    private readonly IAxis _x;
+    private IAxis _x;
 
     /// <summary>Y 轴句柄。</summary>
-    private readonly IAxis _y;
+    private IAxis _y;
+
+    /// <summary>上次刷新日志时的版本号。用它判断"要不要重建日志文本"，避免每 20 ms 拼一次大字符串。</summary>
+    private long _logVersion = -1;
 
     /// <summary>
     /// 界面刷新定时器（20 ms）。它只负责"从卡里取快照 → 更新属性"，
@@ -148,7 +155,8 @@ public sealed class MainViewModel : ObservableObject
     /// </summary>
     public MainViewModel()
     {
-        _card = new SimulatedCard();
+        // 默认用内置仿真卡；下拉框切到"雷赛 DMC（影子层）"就会换卡并重新初始化
+        _card = MotionCardFactory.Create(CardKind.Simulated);
         _service = new MotionService(_card);
         _x = _card.GetAxis(0);
         _y = _card.GetAxis(1);
@@ -163,6 +171,7 @@ public sealed class MainViewModel : ObservableObject
             StatusText = "缓冲区已清空";
         });
         ResetCommand = new RelayCommand(ResetAll);
+        ClearLogCommand = new RelayCommand(() => VendorApiLog.Clear());
 
         _uiTimer = new DispatcherTimer(DispatcherPriority.Render)
         {
@@ -309,6 +318,58 @@ public sealed class MainViewModel : ObservableObject
     /// <summary>「复位」命令：取消、急停、清缓冲、清报警、重新使能、归位到圆周起点。</summary>
     public RelayCommand ResetCommand { get; }
 
+    /// <summary>「清空厂商日志」命令：只是清界面上的记录，不影响卡。</summary>
+    public RelayCommand ClearLogCommand { get; }
+
+    // ---------------- 控制卡切换 ----------------
+
+    /// <summary>下拉框的全部选项。空壳卡也列出来，选它会被明确告知"未实现"，而不是悄悄没反应。</summary>
+    public IReadOnlyList<CardOption> CardOptions { get; } = new[]
+    {
+        new CardOption(CardKind.Simulated),
+        new CardOption(CardKind.LeadshineDmc),
+        new CardOption(CardKind.GoogolGts),
+        new CardOption(CardKind.Zmotion)
+    };
+
+    private CardKind _selectedCard = CardKind.Simulated;
+
+    /// <summary>
+    /// 当前选中的卡。换卡时会重建卡对象并重新初始化 —— 这是"同一套业务代码跑不同卡"的演示入口。
+    /// 运行中不允许换（否则运行线程还攥着旧卡的引用，行为不可预期）。
+    /// </summary>
+    public CardKind SelectedCard
+    {
+        get => _selectedCard;
+        set
+        {
+            if (value == _selectedCard) return;
+
+            if (IsBusy)
+            {
+                StatusText = "运行中不能切换控制卡，请先停止";
+                OnPropertyChanged();        // 让下拉框弹回原值
+                return;
+            }
+
+            _selectedCard = value;
+            OnPropertyChanged();
+            SwitchCard(value);
+        }
+    }
+
+    /// <summary>顶部显示的一行卡信息，例如"雷赛 DMC（影子层）· dmc_ 系列 · unit = mm"。</summary>
+    public string CardDisplayText => _card.DisplayName;
+
+    /// <summary>
+    /// 厂商 API 调用日志。这是无硬件学习真卡的核心看点：
+    /// 换个卡再跑一次同样的圆，这里就会变成另一套函数名和参数。
+    /// </summary>
+    private string _vendorLogText = "（暂无厂商 API 调用）";
+
+    /// <summary>日志文本快照，只读。</summary>
+    public string VendorLogText { get => _vendorLogText; private set => SetField(ref _vendorLogText, value); }
+
     // ---------------- 初始化 ----------------
 
     /// <summary>启动仿真引擎 + 伺服使能 + 归位到圆周起点。</summary>
@@ -323,8 +384,57 @@ public sealed class MainViewModel : ObservableObject
         }
 
         HomeToCircleStart();
-        StatusText = "仿真卡已启动（控制周期 1 ms）";
+        StatusText = $"{_card.DisplayName} 已启动";
         AxisStateText = _x.State.ToString();
+    }
+
+    /// <summary>
+    /// 换卡：停旧卡 → 释放 → 建新卡 → 重新初始化。
+    ///
+    /// 这里最值得看的是"释放顺序"：先 StopAll（让轴停住）→ ClearGroupFifo（清掉残留指令）→ Dispose（关卡）。
+    /// 顺序反了就会"关完卡还在动"，真机上等于失控。
+    /// 如果新卡是空壳（固高/正运动），会回滚到上一张卡并明确提示，而不是让界面变成一堆异常。
+    /// </summary>
+    private void SwitchCard(CardKind kind)
+    {
+        var previous = _card.Kind;
+
+        _cts?.Cancel();
+        try { _card.StopAll(true); } catch (MotionException) { }
+        try { _card.ClearGroupFifo(new[] { 0, 1 }); } catch (MotionException) { }
+        try { _card.Dispose(); } catch (MotionException) { }
+
+        try
+        {
+            AttachCard(MotionCardFactory.Create(kind));
+        }
+        catch (MotionException ex)
+        {
+            // 空壳卡还没实现：退回上一张，把原因写在状态栏
+            _selectedCard = previous;
+            OnPropertyChanged(nameof(SelectedCard));
+            AttachCard(MotionCardFactory.Create(previous));
+            Initialize();
+            StatusText = $"卡未实现：{ex.Message}";
+            return;
+        }
+
+        VendorApiLog.Clear();
+        Initialize();
+    }
+
+    /// <summary>把一张卡及其轴句柄装进 ViewModel。业务层的引用全部换新，旧卡不再被触碰。</summary>
+    private void AttachCard(IMotionCard card)
+    {
+        _card = card;
+        _service = new MotionService(card);
+        _x = card.GetAxis(0);
+        _y = card.GetAxis(1);
+        card.SetFifoCapacity(FifoCapacity);
+
+        OnPropertyChanged(nameof(CardDisplayText));
+        OnPropertyChanged(nameof(UnitsText));
+        OnPropertyChanged(nameof(PulseFreqText));
     }
 
     /// <summary>
@@ -356,7 +466,7 @@ public sealed class MainViewModel : ObservableObject
     private void ResetAll()
     {
         _cts?.Cancel();
-        _card.Group.Stop(true);
+        _card.StopAll(true);
         _card.ClearGroupFifo(new[] { 0, 1 });
         _card.ResetAlarms();
 
@@ -460,7 +570,7 @@ public sealed class MainViewModel : ObservableObject
     private void Stop()
     {
         _cts?.Cancel();
-        _card.Group.Stop(true);
+        _card.StopAll(true);
         _card.ClearGroupFifo(new[] { 0, 1 });
         StatusText = "已停止（急停 + 清缓冲）";
     }
@@ -522,6 +632,16 @@ public sealed class MainViewModel : ObservableObject
             CycleText = Math.Round(Math.Abs(_accAngle) / (2 * Math.PI)).ToString();
         }
         _prevAng = ang;
+
+        // 厂商日志：只在版本号变化时重建字符串，避免每 20 ms 拼接一次
+        if (VendorApiLog.Version != _logVersion)
+        {
+            _logVersion = VendorApiLog.Version;
+            var lines = VendorApiLog.Snapshot();
+            VendorLogText = lines.Length == 0
+                ? "（暂无厂商 API 调用）"
+                : string.Join(Environment.NewLine, lines);
+        }
     }
 
     /// <summary>关窗口时调用：取消运行、停掉界面定时器、停止引擎线程。顺序不能反 —— 先停定时器再停引擎，避免读到半边状态。</summary>
@@ -531,4 +651,20 @@ public sealed class MainViewModel : ObservableObject
         _uiTimer.Stop();
         _card.Dispose();
     }
+}
+
+/// <summary>
+/// 控制卡下拉框的一项。只承载"枚举 + 显示文字"，
+/// 界面用 DisplayMemberPath="Text" + SelectedValuePath="Kind" 直接绑定，不用写转换器。
+/// </summary>
+public sealed class CardOption
+{
+    /// <summary>用卡类型构造。</summary>
+    public CardOption(CardKind kind) => Kind = kind;
+
+    /// <summary>卡类型（下拉框的值）。</summary>
+    public CardKind Kind { get; }
+
+    /// <summary>显示文字，例如"雷赛 DMC（影子层，无需硬件）"。</summary>
+    public string Text => MotionCardFactory.Describe(Kind);
 }

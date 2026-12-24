@@ -15,6 +15,13 @@ public interface IAxis
     /// <summary>该轴的单位换算器（脉冲当量）。业务层不必自己算脉冲。</summary>
     MotionUnits Units { get; }
 
+    /// <summary>
+    /// 该轴具备哪些可选能力。业务层（尤其是界面）必须按它降级：
+    /// 没有 <see cref="AxisCapabilities.ClosedLoopFeedback"/> 就别显示跟随误差，显示 "—"。
+    /// 这一条是多厂商适配里最容易被忽略、又最容易骗人的地方。
+    /// </summary>
+    AxisCapabilities Capabilities { get; }
+
     /// <summary>软限位下限（mm）。由机械行程决定，越界指令在卡内就被拒绝。</summary>
     double SoftLimitMin { get; }
 

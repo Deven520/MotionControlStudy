@@ -1,15 +1,22 @@
 using System.Diagnostics;
 using System.IO;
+using MotionControlDemo.Abstractions;
+using MotionControlDemo.Cards;
 using MotionControlDemo.Simulator;
+using MotionControlDemo.Vendor;
 
 namespace MotionControlDemo.Runtime;
 
 /// <summary>
-/// 无界面自检。验证四件事：
+/// 无界面自检。验证八件事：
 ///   1. 梯形规划器的数值是否自洽（位移、速度、时间）
 ///   2. FIFO 空 / 满时出口速度的差异是否真的产生"停顿"
 ///   3. 连续模式与逐条模式的耗时比是否与理论一致
 ///   4. 伺服跟随误差是否落在 v·τ 量级
+///   5. 缓冲下溢的直接证据（入队 vs 执行）
+///   6. 雷赛适配器（影子层）能跑同一套业务代码
+///   7. 固高适配器（影子层）能跑，且"必须 Update"的语义真的存在
+///   8. 正运动适配器（影子层）能跑，且 ZAux 调用真的拼出了 BASIC 命令
 /// </summary>
 public static class SelfTest
 {
@@ -179,6 +186,165 @@ public static class SelfTest
             Check("连续模式稳态段不减速", midT > 0 && midT < 30,
                   $"稳态段耗时 {midT:F0} ms（若缓冲下溢则退化为 141 ms 的三角形）");
             card.Dispose();
+        }
+
+        Log("");
+        Log("==== 6. 雷赛适配器（影子层）：同一套业务代码换卡 ====");
+        {
+            IMotionCard? card = null;
+            try
+            {
+                card = MotionCardFactory.Create(CardKind.LeadshineDmc);
+                Log($"卡的显示名：{card.DisplayName}（IsShadow = {card.IsShadow}）");
+
+                card.StartEngine();
+                card.SetFifoCapacity(64);
+                foreach (var a in card.Axes) a.ServoEnable(true);
+                card.GetAxis(0).SetPosition(job.Radius);
+                card.GetAxis(1).SetPosition(0);
+
+                // 注意：这里用的是同一个 MotionService，业务代码一行没改
+                var svc = new MotionService(card);
+                var sw = Stopwatch.StartNew();
+                bool finished = svc.RunContinuous(job, CancellationToken.None);
+                sw.Stop();
+                double t = sw.Elapsed.TotalSeconds;
+
+                var calls = VendorApiLog.Snapshot();
+                Log($"连续跑完一圈：{t:F2} s（理论 {theoCont:F2} s），记录到 {calls.Length} 条厂商调用");
+                Log($"头 3 条：{string.Join(" | ", calls.Take(3))}");
+
+                Check("雷赛适配器能跑完一整圈", finished, finished ? "已跑完" : "被取消");
+                Check("雷赛适配器耗时接近理论值", Math.Abs(t - theoCont) / theoCont < 0.35,
+                      $"实测 {t:F2} / 理论 {theoCont:F2}");
+                Check("影子层记录了 dmc_line_unit", calls.Any(l => l.Contains("dmc_line_unit")),
+                      "插补走的是 dmc_line_unit");
+                Check("加速度已翻译成加减速时间", calls.Any(l => l.Contains("dmc_set_vector_profile_unit")),
+                      "速度曲线走 dmc_set_vector_profile_unit");
+                Check("伺服使能走 IO 而非运动 API",
+                      calls.Any(l => l.Contains("dmc_write_outbit")),
+                      "脉冲卡没有 ServoOn 接口，使能靠 dmc_write_outbit");
+            }
+            catch (Exception ex)
+            {
+                Check("雷赛适配器可运行", false, ex.Message);
+            }
+            finally
+            {
+                card?.Dispose();
+            }
+        }
+
+        Log("");
+        Log("==== 7. 固高适配器（影子层）：脉冲单位 + 必须 Update ====");
+        {
+            IMotionCard? card = null;
+            try
+            {
+                VendorApiLog.Clear();          // 每组从干净的日志开始，否则会看到上一张卡的调用
+                card = MotionCardFactory.Create(CardKind.GoogolGts);
+                Log($"卡的显示名：{card.DisplayName}（IsShadow = {card.IsShadow}）");
+
+                card.StartEngine();
+                var bootCalls = VendorApiLog.Snapshot();   // 开卡阶段的调用单独留一份（后面会被插补刷掉）
+                card.SetFifoCapacity(64);
+                foreach (var a in card.Axes) a.ServoEnable(true);
+                card.GetAxis(0).SetPosition(job.Radius);
+                card.GetAxis(1).SetPosition(0);
+
+                var svc = new MotionService(card);
+                var sw = Stopwatch.StartNew();
+                bool finished = svc.RunContinuous(job, CancellationToken.None);
+                sw.Stop();
+                double t = sw.Elapsed.TotalSeconds;
+
+                var calls = VendorApiLog.Snapshot();
+                Log($"连续跑完一圈：{t:F2} s（理论 {theoCont:F2} s），记录到 {calls.Length} 条厂商调用");
+                Log($"开卡 3 条：{string.Join(" | ", bootCalls.Take(3))}");
+                Log($"一条插补的原貌：{calls.FirstOrDefault(l => l.Contains("GT_LnXY")) ?? "（没找到）"}");
+
+                // 点位运动单独验一次"必须 Update"：插补不需要 Update，点位必须有
+                Thread.Sleep(60);
+                int before = VendorApiLog.Snapshot().Length;
+                card.GetAxis(0).MoveAbsolute(10, 50, 500, 500);
+                var afterMove = VendorApiLog.Snapshot().Skip(before).ToArray();
+                Log($"点位运动产生的调用：{string.Join(" | ", afterMove)}");
+
+                Check("固高适配器能跑完一整圈", finished, finished ? "已跑完" : "被取消");
+                Check("固高适配器耗时接近理论值", Math.Abs(t - theoCont) / theoCont < 0.35,
+                      $"实测 {t:F2} / 理论 {theoCont:F2}");
+                Check("插补走 GT_LnXY 且不需要 Update",
+                      calls.Any(l => l.Contains("GT_LnXY")),
+                      "缓存区指令写进去就参与运动");
+                Check("单位按脉冲下发（速度被换算成脉冲/ms）",
+                      calls.Any(l => l.Contains("脉冲/ms")),
+                      "固高只认脉冲，换算全在适配器");
+                Check("点位运动必须有 GT_Update",
+                      afterMove.Any(l => l.Contains("GT_Update")),
+                      $"共 {afterMove.Length} 条调用，含 GT_Update");
+                Check("状态字能解出使能状态", card.GetAxis(0).ServoOn,
+                      $"ServoOn={card.GetAxis(0).ServoOn}，State={card.GetAxis(0).State}");
+            }
+            catch (Exception ex)
+            {
+                Check("固高适配器可运行", false, ex.Message);
+            }
+            finally
+            {
+                card?.Dispose();
+            }
+        }
+
+        Log("");
+        Log("==== 8. 正运动适配器（影子层）：发 BASIC 命令 ====");
+        {
+            IMotionCard? card = null;
+            try
+            {
+                VendorApiLog.Clear();
+                card = MotionCardFactory.Create(CardKind.Zmotion);
+                Log($"卡的显示名：{card.DisplayName}（IsShadow = {card.IsShadow}）");
+
+                card.StartEngine();
+                var bootCalls = VendorApiLog.Snapshot();   // 开卡阶段：SetUnits / 软限位都在这几句里
+                card.SetFifoCapacity(64);
+                foreach (var a in card.Axes) a.ServoEnable(true);
+                card.GetAxis(0).SetPosition(job.Radius);
+                card.GetAxis(1).SetPosition(0);
+
+                var svc = new MotionService(card);
+                var sw = Stopwatch.StartNew();
+                bool finished = svc.RunContinuous(job, CancellationToken.None);
+                sw.Stop();
+                double t = sw.Elapsed.TotalSeconds;
+
+                var calls = VendorApiLog.Snapshot();
+                Log($"连续跑完一圈：{t:F2} s（理论 {theoCont:F2} s），记录到 {calls.Length} 条厂商调用");
+                Log($"开卡 3 条：{string.Join(" | ", bootCalls.Take(3))}");
+                Log($"一条插补的原貌：{calls.FirstOrDefault(l => l.Contains("MoveAbs")) ?? "（没找到）"}");
+
+                Check("正运动适配器能跑完一整圈", finished, finished ? "已跑完" : "被取消");
+                Check("正运动适配器耗时接近理论值", Math.Abs(t - theoCont) / theoCont < 0.35,
+                      $"实测 {t:F2} / 理论 {theoCont:F2}");
+                Check("换算交给控制器（每个轴一次 SetUnits）",
+                      bootCalls.Count(l => l.Contains("ZAux_Direct_SetUnits")) == 2,
+                      "1 unit = 13107.2 pulse 之后全程 mm，适配器里没有乘法");
+                Check("插补走 ZAux_Direct_MoveAbs", calls.Any(l => l.Contains("ZAux_Direct_MoveAbs")),
+                      "没有 crd / 坐标系概念，直接给轴号数组");
+                Check("ZAux 调用拼出了 BASIC 命令",
+                      calls.Any(l => l.Contains("MOVEABS(")),
+                      "这就是正运动的本质：ZAux 是 BASIC 的语法糖");
+                Check("缓存余量可查", card.GroupFifoFree(new[] { 0, 1 }) >= 0,
+                      $"当前剩余 {card.GroupFifoFree(new[] { 0, 1 })} 段");
+            }
+            catch (Exception ex)
+            {
+                Check("正运动适配器可运行", false, ex.Message);
+            }
+            finally
+            {
+                card?.Dispose();
+            }
         }
 
         Log("");

@@ -35,6 +35,12 @@ public sealed class SimulatedAxis : IAxis
     /// <summary>该轴的单位换算器（脉冲当量）。</summary>
     public MotionUnits Units { get; }
 
+    /// <summary>
+    /// 仿真卡"什么都有"：它自己就是物理世界，跟随误差、软限位、缓冲余量全都拿得出来。
+    /// 真机适配器的能力集通常是它的一个真子集 —— 这个反差就是多卡适配要处理的核心。
+    /// </summary>
+    public AxisCapabilities Capabilities => AxisCapabilities.All;
+
     /// <summary>软限位下限（mm）。</summary>
     public double SoftLimitMin { get; set; }
 

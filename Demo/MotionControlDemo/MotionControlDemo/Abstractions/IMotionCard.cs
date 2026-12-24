@@ -16,6 +16,18 @@ public enum ArcDirection
 /// </summary>
 public interface IMotionCard : IDisposable
 {
+    /// <summary>卡的身份（厂商/型号）。只供工厂与界面显示，业务代码不许拿它做分支。</summary>
+    CardKind Kind { get; }
+
+    /// <summary>
+    /// true = 这张卡背后是"影子层"（纯 C# 模拟厂商 API），false = 真机。
+    /// 同一个适配器类可以跑在两种模式上，这是本项目能"无硬件学真卡 API"的关键。
+    /// </summary>
+    bool IsShadow { get; }
+
+    /// <summary>界面上显示的一行说明，例如"雷赛 DMC（影子）· dmc_ 系列 · unit = mm"。</summary>
+    string DisplayName { get; }
+
     /// <summary>控制周期（ms）。真实卡常见 1 ms，高速卡 0.25~0.5 ms。</summary>
     double CommandPeriodMs { get; }
 
@@ -56,6 +68,19 @@ public interface IMotionCard : IDisposable
 
     /// <summary>清空组缓冲。急停后必须调，否则卡会继续执行残留指令。</summary>
     void ClearGroupFifo(int[] axes);
+
+    /// <summary>
+    /// 设置卡内缓冲深度（段）。仿真卡可以随便改（它是软件队列）；
+    /// 真实卡的缓冲深度由型号决定，适配器收到这个调用只能记日志 + 忽略 ——
+    /// 这正是"仿真能演示、真卡不能配"的一处差别，别在上层写死依赖它。
+    /// </summary>
+    void SetFifoCapacity(int capacity);
+
+    /// <summary>停掉所有轴。相当于"组级急停"：先停住再清缓冲，顺序不能反。</summary>
+    void StopAll(bool emergency);
+
+    /// <summary>清轴报警标志。只清标志，不自动重新使能 —— 使能要单独调。</summary>
+    void ResetAlarms();
 
     /// <summary>圆弧离散时的弦高误差（mm），越小段越多。</summary>
     double ChordTolerance { get; set; }

@@ -100,9 +100,19 @@
                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="运动控制卡 Demo" FontSize="17" FontWeight="Bold"
                                Foreground="White" VerticalAlignment="Center"/>
-                    <TextBlock Text="仿真卡 · 无硬件" FontSize="11.5" Foreground="#90A4AE"
-                               Margin="12,3,0,0" VerticalAlignment="Center"/>
-                    <Border Background="#37474F" CornerRadius="4" Padding="8,3" Margin="16,0,0,0">
+
+                    <!-- 厂商下拉：仿真卡 / 雷赛 / 固高 / 正运动，后三家都是影子层，
+                         切换后重跑「② 连续画圆」，右下角日志会变成对应厂商的调用序列 -->
+                    <!-- DisplayMemberPath 取 CardOption.Text（带厂商性格的一句描述），
+                         SelectedValuePath 取 CardOption.Kind（CardKind 枚举），两边对上才切得动 -->
+                    <ComboBox Width="240" Height="26" Margin="14,0,0,0" FontSize="11.5"
+                              VerticalContentAlignment="Center"
+                              ItemsSource="{Binding CardOptions}"
+                              DisplayMemberPath="Text"
+                              SelectedValuePath="Kind"
+                              SelectedValue="{Binding SelectedCard, Mode=TwoWay}"/>
+
+                    <Border Background="#37474F" CornerRadius="4" Padding="8,3" Margin="12,0,0,0">
                         <TextBlock Text="控制周期 1 ms" FontSize="11" Foreground="#B0BEC5"/>
                     </Border>
                 </StackPanel>
@@ -270,8 +280,9 @@
             <!-- ===== 右：曲线 + 状态 ===== -->
             <Grid Grid.Column="2">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="230"/>
+                    <RowDefinition Height="200"/>
                     <RowDefinition Height="*"/>
+                    <RowDefinition Height="200"/>
                 </Grid.RowDefinitions>
 
                 <Border Grid.Row="0" Style="{StaticResource Card}" Padding="6">
@@ -361,6 +372,30 @@
                         </StackPanel>
                     </ScrollViewer>
                 </Border>
+
+                <!-- ===== 厂商 API 调用日志：本项目"无硬件学真卡"的看点都在这块 ===== -->
+                <Border Grid.Row="2" Style="{StaticResource Card}" Padding="10,8">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,6">
+                            <TextBlock Text="厂商 API 调用（真机会发给 DLL 的序列）"
+                                       Style="{StaticResource SectionTitle}" Margin="0"/>
+                            <Button Content="清空" Style="{StaticResource MiniButton}" Width="42"
+                                    HorizontalAlignment="Right" Command="{Binding ClearLogCommand}"/>
+                        </Grid>
+
+                        <TextBox Grid.Row="1" Text="{Binding VendorLogText, Mode=OneWay}" IsReadOnly="True"
+                                 FontFamily="Consolas" FontSize="10.5" Foreground="#37474F" Background="#F7F9FA"
+                                 BorderThickness="0" Padding="6,4"
+                                 VerticalScrollBarVisibility="Auto"
+                                 HorizontalScrollBarVisibility="Auto"
+                                 TextWrapping="NoWrap"/>
+                    </Grid>
+                </Border>
             </Grid>
         </Grid>
 
@@ -370,8 +405,7 @@
                 <TextBlock Text="{Binding StatusText}" FontSize="11.5" Foreground="#455A64"
                            VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
                 <TextBlock HorizontalAlignment="Right" FontSize="10.5" Foreground="#90A4AE"
-                           VerticalAlignment="Center"
-                           Text="仿真卡 · 1 ms 周期 · 一阶滞后伺服模型 τ=5 ms"/>
+                           VerticalAlignment="Center" Text="{Binding CardDisplayText}"/>
             </Grid>
         </Border>
 
